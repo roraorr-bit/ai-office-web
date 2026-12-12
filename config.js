@@ -18,6 +18,6 @@
  * 두 값이 비어 있거나 예시 그대로면 화면에 "설정이 필요해요" 안내가 뜹니다.
  */
 window.AI_OFFICE_CONFIG = {
-  GOOGLE_CLIENT_ID: "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com",
+  GOOGLE_CLIENT_ID: "845372610592-25knc4m5rq0mijde261fm4vt6n0parb8.apps.googleusercontent.com",
   API_BASE_URL: "https://YOUR-RELAY.onrender.com",
 };
