@@ -19,5 +19,5 @@
  */
 window.AI_OFFICE_CONFIG = {
   GOOGLE_CLIENT_ID: "845372610592-25knc4m5rq0mijde261fm4vt6n0parb8.apps.googleusercontent.com",
-  API_BASE_URL: "https://YOUR-RELAY.onrender.com",
+  API_BASE_URL: "https://ai-office-relay-lnqc.onrender.com",
 };
