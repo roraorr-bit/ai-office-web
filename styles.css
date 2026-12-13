@@ -142,8 +142,13 @@ button {
   white-space: nowrap;
 }
 
-.ghost-btn:active {
+.ghost-btn:not(:disabled):active {
   background: var(--line-soft);
+}
+
+.ghost-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .ghost-btn--sm {
@@ -728,9 +733,18 @@ button {
 
 .room-meta {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
   line-height: 1.3;
+}
+
+/* 오른쪽 버튼 묶음 — 390px에서도 한 줄로 유지되고 넘치지 않게 */
+.room-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
 }
 
 .room-meta strong {

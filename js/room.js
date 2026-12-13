@@ -2,6 +2,8 @@
  * 탭 2 · 에이전트 채팅방
  *
  * - 28초마다 GET /api/agent-chat/feed 로 대화를 동기화합니다.
+ * - '🔄 새로고침'은 28초를 기다리지 않고 바로 피드를 다시 받아옵니다
+ *   (불러오는 동안 버튼은 '동기화 중…'으로 잠기고, 끝나면 돌아옵니다).
  * - 나(대표님)는 오른쪽 노랑, 피클AI는 왼쪽 민트, 메타 뮤즈는 왼쪽 연보라.
  * - 1턴 머리말([자동 회의 n/m] 주제:)은 떼고 주제만 보여 줍니다.
  * - 2턴 이후 중계문은 노란 말풍선 대신 가운데 한 줄 배지로 접습니다.
@@ -75,6 +77,7 @@ export function createRoomView({ onAuthLost } = {}) {
     feed: document.getElementById("room-feed"),
     empty: document.getElementById("room-empty"),
     sync: document.getElementById("room-sync"),
+    refresh: document.getElementById("room-refresh"),
     clean: document.getElementById("room-clean"),
     mode: document.getElementById("room-mode"),
     turns: document.getElementById("room-turns"),
@@ -89,12 +92,23 @@ export function createRoomView({ onAuthLost } = {}) {
     prefs: loadPrefs(),
     cleaned: new Set(loadCleanedIds()),
     timer: null,
-    syncing: false,
+    refreshing: false,
     sending: false,
     lastSyncAt: null,
   };
 
   /* ---------- 동기화 ---------- */
+
+  // 진행 중인 동기화 요청. 자동 동기화와 새로고침이 겹치면 같은 요청을 함께 기다립니다.
+  let inflight = null;
+
+  function sync(options = {}) {
+    if (inflight) return inflight;
+    inflight = doSync(options).finally(() => {
+      inflight = null;
+    });
+    return inflight;
+  }
 
   function ensureTimer() {
     if (state.timer) return;
@@ -104,9 +118,7 @@ export function createRoomView({ onAuthLost } = {}) {
     }, FEED_SYNC_MS);
   }
 
-  async function sync({ manual = false, silent = false } = {}) {
-    if (state.syncing) return;
-    state.syncing = true;
+  async function doSync({ manual = false, silent = false } = {}) {
     if (!silent && nodes.sync) nodes.sync.textContent = "동기화 중…";
     try {
       const result = await api.feed(100);
@@ -117,17 +129,45 @@ export function createRoomView({ onAuthLost } = {}) {
       if (nodes.sync) {
         nodes.sync.textContent = `마지막 동기화 ${formatClock(state.lastSyncAt)} · 28초마다`;
       }
+      return true;
     } catch (error) {
       if (error instanceof AuthError) {
         onAuthLost?.();
-        return;
+        return false;
       }
       if (nodes.sync) nodes.sync.textContent = "동기화 실패 · 28초 뒤 다시 시도";
       if (manual) toast(error.message || "대화를 불러오지 못했어요.", { tone: "error" });
-    } finally {
-      state.syncing = false;
+      return false;
     }
   }
+
+  /* ---------- 수동 새로고침 ---------- */
+
+  const REFRESH_MIN_MS = 400; // 응답이 너무 빠를 때도 "동기화 중…"이 눈에 보이도록
+
+  function setRefreshing(busy) {
+    state.refreshing = busy;
+    if (!nodes.refresh) return;
+    nodes.refresh.disabled = busy;
+    nodes.refresh.textContent = busy ? "동기화 중…" : "🔄 새로고침";
+    if (busy) nodes.refresh.setAttribute("aria-busy", "true");
+    else nodes.refresh.removeAttribute("aria-busy");
+  }
+
+  async function refresh() {
+    if (state.refreshing) return;
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        sync({ manual: true }),
+        new Promise((resolve) => setTimeout(resolve, REFRESH_MIN_MS)),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  nodes.refresh?.addEventListener("click", refresh);
 
   /* ---------- 그리기 ---------- */
 
@@ -362,5 +402,5 @@ export function createRoomView({ onAuthLost } = {}) {
     }
   }
 
-  return { init, onShow, sync, render, stop };
+  return { init, onShow, sync, refresh, render, stop };
 }
